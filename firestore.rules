@@ -1,0 +1,101 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+
+    function isAuth() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isAuth() && request.auth.uid == uid;
+    }
+
+    function userPrivacy(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data.settings.privacy;
+    }
+
+    function canReadUser(uid) {
+      return isOwner(uid) || (isAuth() && userPrivacy(uid) == "public");
+    }
+
+    // ── Users ─────────────────────────────────────────────────────────────────
+
+    match /users/{userId} {
+      allow read: if canReadUser(userId);
+      // Le client peut mettre à jour uniquement ses propres champs non-sensibles.
+      // Les champs critiques (plan, stats, credits, strava) sont gérés côté serveur.
+      allow update: if isOwner(userId)
+        && !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(["plan", "stats", "credits", "strava", "uid", "email"]);
+      allow create, delete: if false; // Géré par le serveur (register/delete)
+
+      // Transactions de crédits — lecture seule pour le propriétaire
+      match /creditTransactions/{txId} {
+        allow read: if isOwner(userId);
+        allow write: if false;
+      }
+    }
+
+    // ── Activités ─────────────────────────────────────────────────────────────
+
+    match /activities/{activityId} {
+      allow read: if isAuth() && (
+        resource.data.userId == request.auth.uid ||
+        resource.data.visibility == "public" ||
+        resource.data.visibility == "friends"
+      );
+      // Les activités sont créées/modifiées via le serveur (sync Strava)
+      allow write: if false;
+    }
+
+    // ── Événements ────────────────────────────────────────────────────────────
+
+    match /events/{eventId} {
+      allow read: if
+        resource.data.visibility == "public" ||
+        isOwner(resource.data.organizerId) ||
+        (isAuth() && resource.data.visibility == "club_only");
+      allow create: if isAuth()
+        && request.resource.data.organizerId == request.auth.uid;
+      allow update: if isOwner(resource.data.organizerId);
+      allow delete: if isOwner(resource.data.organizerId);
+    }
+
+    // ── Clubs ─────────────────────────────────────────────────────────────────
+
+    match /clubs/{clubId} {
+      allow read: if
+        resource.data.privacy == "public" ||
+        (isAuth() && resource.data.memberIds.hasAny([request.auth.uid]));
+      allow create: if isAuth()
+        && request.resource.data.ownerId == request.auth.uid;
+      allow update: if isAuth()
+        && resource.data.adminIds.hasAny([request.auth.uid]);
+      allow delete: if isOwner(resource.data.ownerId);
+    }
+
+    // ── Notifications ─────────────────────────────────────────────────────────
+
+    match /notifications/{userId}/items/{notifId} {
+      allow read: if isOwner(userId);
+      // Le client peut uniquement marquer comme lue
+      allow update: if isOwner(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["read"]);
+      allow create, delete: if false;
+    }
+
+    // ── Défis ─────────────────────────────────────────────────────────────────
+
+    match /challenges/{challengeId} {
+      allow read: if isAuth();
+      allow create: if isAuth()
+        && request.resource.data.creatorId == request.auth.uid;
+      allow update: if isOwner(resource.data.creatorId);
+      allow delete: if isOwner(resource.data.creatorId);
+    }
+
+    // Tout le reste est refusé par défaut
+  }
+}
