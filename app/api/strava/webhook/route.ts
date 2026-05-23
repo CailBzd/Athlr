@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { syncSingleActivity } from "@/lib/strava/sync";
 import { adminFirestore } from "@/lib/firebase/admin";
+import { rateLimit, ipFromRequest } from "@/lib/api/rateLimit";
 import type { StravaWebhookEvent } from "@/lib/strava/types";
 
 // Strava webhook verification (GET)
@@ -19,6 +20,11 @@ export async function GET(req: NextRequest) {
 
 // Receive Strava activity events (POST)
 export async function POST(req: NextRequest) {
+  const rl = rateLimit(`strava-webhook:${ipFromRequest(req)}`, { limit: 120, windowMs: 60_000 });
+  if (!rl.ok) {
+    return NextResponse.json({ error: "Rate limit exceeded" }, { status: 429 });
+  }
+
   try {
     const event: StravaWebhookEvent = await req.json();
 

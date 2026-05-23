@@ -4,9 +4,12 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { ProfileHeader } from "@/components/profile/ProfileHeader";
-import { ActivityCard } from "@/components/feed/ActivityCard";
+import { ProfileActivities } from "@/components/profile/ProfileActivities";
+import { ProfileEvents } from "@/components/profile/ProfileEvents";
+import { ProfileStats } from "@/components/profile/ProfileStats";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ActivityCardSkeleton } from "@/components/ui/skeleton";
-import { fadeIn, staggerContainer, staggerItem } from "@/lib/motion/variants";
+import { fadeIn } from "@/lib/motion/variants";
 import type { User } from "@/types";
 
 export default function PublicProfilePage() {
@@ -19,7 +22,10 @@ export default function PublicProfilePage() {
   useEffect(() => {
     fetch(`/api/profile/${username}`)
       .then((res) => {
-        if (!res.ok) { setNotFound(true); return null; }
+        if (!res.ok) {
+          setNotFound(true);
+          return null;
+        }
         return res.json();
       })
       .then((data) => {
@@ -52,21 +58,30 @@ export default function PublicProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--background)] pb-24">
+    <div className="min-h-screen bg-[var(--background)] pb-24 max-w-xl mx-auto">
       <ProfileHeader user={profile} />
-      <motion.div
-        variants={staggerContainer}
-        initial="hidden"
-        animate="visible"
-        className="px-4 pt-4 space-y-3 max-w-2xl mx-auto"
-      >
-        <motion.h2 variants={staggerItem} className="text-sm font-semibold text-[var(--muted)]">
-          ACTIVITÉS RÉCENTES
-        </motion.h2>
-        <motion.p variants={staggerItem} className="text-sm text-[var(--muted)] text-center py-8">
-          Aucune activité publique pour l&apos;instant.
-        </motion.p>
-      </motion.div>
+
+      <div className="p-4">
+        <Tabs defaultValue="activities">
+          <TabsList className="w-full">
+            <TabsTrigger value="activities" className="flex-1">Activités</TabsTrigger>
+            <TabsTrigger value="events" className="flex-1">Événements</TabsTrigger>
+            <TabsTrigger value="stats" className="flex-1">Stats</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="activities">
+            <ProfileActivities uid={profile.uid} />
+          </TabsContent>
+
+          <TabsContent value="events">
+            <ProfileEvents uid={profile.uid} />
+          </TabsContent>
+
+          <TabsContent value="stats">
+            <ProfileStats uid={profile.uid} />
+          </TabsContent>
+        </Tabs>
+      </div>
     </div>
   );
 }

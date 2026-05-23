@@ -25,10 +25,10 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if canReadUser(userId);
       // Le client peut mettre à jour uniquement ses propres champs non-sensibles.
-      // Les champs critiques (plan, stats, credits, strava) sont gérés côté serveur.
+      // Les champs critiques (plan, stats, credits, strava, subscription) sont gérés côté serveur.
       allow update: if isOwner(userId)
         && !request.resource.data.diff(resource.data).affectedKeys()
-            .hasAny(["plan", "stats", "credits", "strava", "uid", "email"]);
+            .hasAny(["plan", "stats", "credits", "strava", "subscription", "uid", "email"]);
       allow create, delete: if false; // Géré par le serveur (register/delete)
 
       // Transactions de crédits — lecture seule pour le propriétaire
@@ -94,6 +94,12 @@ service cloud.firestore {
         && request.resource.data.creatorId == request.auth.uid;
       allow update: if isOwner(resource.data.creatorId);
       allow delete: if isOwner(resource.data.creatorId);
+    }
+
+    // ── Stripe events (idempotence) ───────────────────────────────────────────
+    // Accès serveur uniquement — empêche les rejouages depuis le client
+    match /stripeEvents/{eventId} {
+      allow read, write: if false;
     }
 
     // Tout le reste est refusé par défaut

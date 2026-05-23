@@ -1,6 +1,9 @@
 "use client";
 
 import { ProfileHeader } from "@/components/profile/ProfileHeader";
+import { ProfileActivities } from "@/components/profile/ProfileActivities";
+import { ProfileEvents } from "@/components/profile/ProfileEvents";
+import { ProfileStats } from "@/components/profile/ProfileStats";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ActivityCardSkeleton } from "@/components/ui/skeleton";
 import { useCurrentUser } from "@/lib/hooks/useAuth";
@@ -30,24 +33,15 @@ export default function ProfilePage() {
           </TabsList>
 
           <TabsContent value="activities">
-            <div className="mt-4 text-center py-12 text-[var(--muted)] text-sm">
-              <div className="text-3xl mb-2">🏃</div>
-              Tes activités apparaîtront ici
-            </div>
+            <ProfileActivities uid={user.uid} />
           </TabsContent>
 
           <TabsContent value="events">
-            <div className="mt-4 text-center py-12 text-[var(--muted)] text-sm">
-              <div className="text-3xl mb-2">📅</div>
-              Tes événements apparaîtront ici
-            </div>
+            <ProfileEvents uid={user.uid} />
           </TabsContent>
 
           <TabsContent value="stats">
-            <div className="mt-4 text-center py-12 text-[var(--muted)] text-sm">
-              <div className="text-3xl mb-2">📊</div>
-              Tes statistiques complètes (Phase 2)
-            </div>
+            <ProfileStats uid={user.uid} />
           </TabsContent>
         </Tabs>
       </div>

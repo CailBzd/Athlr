@@ -65,6 +65,14 @@ export interface UserSettings {
   reducedMotion: boolean;
 }
 
+export interface UserSubscription {
+  stripeId: string;
+  status: "active" | "trialing" | "past_due" | "cancelled" | "incomplete" | "unpaid";
+  priceId?: string;
+  currentPeriodEnd: Date;
+  cancelAtPeriodEnd?: boolean;
+}
+
 export interface User {
   uid: string;
   email: string;
@@ -74,6 +82,7 @@ export interface User {
   stats: UserStats;
   credits: UserCredits;
   strava?: UserStravaConnection;
+  subscription?: UserSubscription;
   settings: UserSettings;
   createdAt: Date;
   updatedAt: Date;

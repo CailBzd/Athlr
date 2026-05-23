@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { Toaster } from "sonner";
 import { useAuthInit } from "@/lib/hooks/useAuth";
 import { useAppStore } from "@/lib/stores/appStore";
+import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -37,6 +38,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <AuthInit />
       <OnlineStatus />
+      <ServiceWorkerRegistration />
       {children}
       <Toaster
         position="bottom-center"
